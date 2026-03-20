@@ -64,6 +64,7 @@ export async function GET() {
               .split(",")
               .map((s) => s.trim())
               .filter(Boolean)
+              .filter((t) => t.toLowerCase() !== "none")
           : [];
 
         const attempt: QuizAttempt = {
