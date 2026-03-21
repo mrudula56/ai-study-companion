@@ -158,14 +158,47 @@ export default function QuizPage() {
     setCustomError(null);
 
     try {
-      const res = await fetch("/api/quiz/submit-custom", {
+      // Grade client-side so we can send the exact summary to the server
+      // (and ensure the Hindsight saving + dashboard rendering works reliably).
+      let score = 0;
+      const total = customQuestions.length;
+      const wrongAnswers: Array<{
+        questionPrompt: string;
+        yourAnswer: string;
+        correctAnswer: string;
+      }> = [];
+
+      for (const q of customQuestions) {
+        const selectedIndex = customAnswers[q.id];
+        if (typeof selectedIndex === "number" && selectedIndex === q.correctIndex) {
+          score += 1;
+          continue;
+        }
+
+        const yourAnswer =
+          typeof selectedIndex === "number"
+            ? q.choices[selectedIndex] ?? "(Invalid)"
+            : "(No answer)";
+        const correctAnswer = q.choices[q.correctIndex] ?? "(Missing correct option)";
+        wrongAnswers.push({
+          questionPrompt: q.prompt,
+          yourAnswer,
+          correctAnswer,
+        });
+      }
+
+      const at = new Date().toISOString();
+
+      const res = await fetch("/api/quiz/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          topic: customTopic.trim(),
+          subject: customTopic.trim(),
           difficulty: customDifficulty,
-          questions: customQuestions,
-          answers: customAnswers,
+          score,
+          total,
+          wrongAnswers,
+          at,
         }),
       });
 
@@ -186,6 +219,8 @@ export default function QuizPage() {
 
       setCustomResult(data.attempt);
       setCustomReviewMode(true);
+
+      console.log("Custom quiz saved:", customTopic.trim(), score);
 
       if (data?.hindsightSaved === false && data?.hindsightError) {
         setCustomError(`Quiz graded, but saving to Hindsight failed: ${data.hindsightError}`);
