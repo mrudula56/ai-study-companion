@@ -70,21 +70,23 @@ export async function POST(request: Request) {
     );
 
     const items = [
-      { content: summaryContent },
-      ...wrongContents.map((content) => ({ content })),
+      { content: summaryContent, timestamp: at },
+      ...wrongContents.map((content) => ({ content, timestamp: at })),
     ];
 
     let hindsightSaved = false;
     let hindsightError: string | undefined;
 
     try {
-      await hindsightRetainItems({
+      const hindsightResponse = await hindsightRetainItems({
         bankId,
         items,
         asyncProcess: false,
       });
+      console.log("[Hindsight] Retain response (standard quiz):", hindsightResponse);
       hindsightSaved = true;
     } catch (err) {
+      console.error("[Hindsight] Retain error (standard quiz):", err);
       hindsightSaved = false;
       hindsightError =
         err instanceof Error ? err.message : "Failed to save to Hindsight.";

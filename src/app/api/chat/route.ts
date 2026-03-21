@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { generateTutorReply } from "@/lib/groqTutor";
-import { getHindsightBankId, hindsightRecall } from "@/lib/hindsight";
+import { getHindsightBankId, hindsightListMemories } from "@/lib/hindsight";
 
 function parseSubject(
   text: string
@@ -53,16 +53,16 @@ export async function POST(request: Request) {
 
     let memoryContext = "";
     try {
-      const recall = await hindsightRecall({
+      // Pull all quiz-related memories so the tutor can always reference
+      // both standard and custom topic quiz history.
+      const list = await hindsightListMemories({
         bankId,
-        // Use a stable query so we consistently retrieve score + weak-topic memory.
-        query:
-          "Retrieve the student's quiz history (scores by subject) and weak topics from wrong answers. Look for fields like Subject:, Score:, Percent:, Wrong topics:, and Topic:.",
-        budget: "high",
-        maxTokens: 1200,
+        q: "Quiz",
+        limit: 2000,
+        offset: 0,
       });
 
-      const results = recall?.results ?? [];
+      const results = list?.items ?? [];
 
       type SubjectSummary = {
         percent: number | null;
@@ -96,6 +96,8 @@ export async function POST(request: Request) {
           (/Percent:\s*\d+\s*%/i.test(text) && /Wrong topics:/i.test(text));
 
         if (isSummaryLike) {
+          const isFirstSummaryForSubject = !subjectToSummary.has(subject);
+
           const percentMatch = text.match(/Percent:\s*(\d+)\s*%/i);
           const scoreMatch = text.match(/Score:\s*(\d+)\s*\/\s*(\d+)/i);
           const atMatch = text.match(/At:\s*([^;]+?)(?:;|$)/i);
@@ -112,24 +114,28 @@ export async function POST(request: Request) {
               weakTopics: new Set<string>(),
             } satisfies SubjectSummary);
 
-          current.percent = percentMatch ? Number(percentMatch[1]) : current.percent;
-          if (scoreMatch) {
-            current.score = Number(scoreMatch[1]);
-            current.total = Number(scoreMatch[2]);
+          // Capture score metadata only from the most recent quiz summary.
+          if (isFirstSummaryForSubject) {
+            current.percent = percentMatch ? Number(percentMatch[1]) : current.percent;
+            if (scoreMatch) {
+              current.score = Number(scoreMatch[1]);
+              current.total = Number(scoreMatch[2]);
+            }
+            if (atMatch?.[1]) current.at = atMatch[1].trim();
+            if (quizTopic) current.quizTopic = quizTopic;
+            if (difficulty) current.difficulty = difficulty;
           }
+
           if (weakTopics.length) {
             weakTopics.forEach((t) => current.weakTopics.add(t));
           }
-          if (atMatch?.[1]) current.at = atMatch[1].trim();
-          if (quizTopic) current.quizTopic = quizTopic;
-          if (difficulty) current.difficulty = difficulty;
 
           subjectToSummary.set(subject, current);
         }
 
         // Wrong-answer memories include: Topic: ...; and Subject: ...
         const isWrongLike =
-          /Quiz wrong answer/i.test(text) || /Topic:\s*/i.test(text);
+          /Quiz wrong answer/i.test(text);
         if (isWrongLike) {
           const topic = extractTopicFromWrongAnswer(text);
           if (topic) {
@@ -184,16 +190,6 @@ export async function POST(request: Request) {
 
       if (lines.length > 0) {
         memoryContext = `Quiz history summary:\n${lines.map((l) => `- ${l}`).join("\n")}`;
-      } else {
-        const rawTop = results
-          .map((r) => (typeof r?.text === "string" ? r.text : ""))
-          .filter(Boolean)
-          .slice(0, 8);
-
-        memoryContext =
-          rawTop.length > 0
-            ? `Quiz history memories:\n${rawTop.map((t) => `- ${t}`).join("\n")}`
-            : "No quiz history found in Hindsight yet.";
       }
     } catch {
       // If Hindsight is not configured or fails, we still answer the chat.
