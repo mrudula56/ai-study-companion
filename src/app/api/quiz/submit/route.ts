@@ -29,6 +29,7 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json().catch(() => null)) as {
       subject?: unknown;
+      topic?: unknown;
       answers?: unknown;
       score?: unknown;
       total?: unknown;
@@ -157,6 +158,14 @@ export async function POST(request: Request) {
     const score = body.score;
     const total = body.total;
     const difficulty = body.difficulty;
+    const topicText =
+      typeof body?.topic === "string" ? body.topic.trim() : "";
+    if (!topicText) {
+      return NextResponse.json(
+        { error: "Custom quiz submission requires: topic." },
+        { status: 400 }
+      );
+    }
     const wrongAnswers = body.wrongAnswers as Array<Record<string, unknown>>;
 
     const attemptId =
@@ -193,7 +202,7 @@ export async function POST(request: Request) {
     const summaryContent = [
       "Quiz summary",
       "Subject: Custom",
-      `Quiz topic: ${subjectText}`,
+      `Quiz topic: ${topicText}`,
       `Difficulty: ${difficulty}`,
       `Score: ${score}/${total}`,
       `Percent: ${percent}%`,
@@ -206,7 +215,7 @@ export async function POST(request: Request) {
       [
         "Quiz wrong answer",
         "Subject: Custom",
-        `Quiz topic: ${subjectText}`,
+        `Quiz topic: ${topicText}`,
         `Difficulty: ${difficulty}`,
         `Topic: ${w.weakTopic}`,
         `Question: ${w.questionPrompt}`,
@@ -232,7 +241,7 @@ export async function POST(request: Request) {
         asyncProcess: false,
       });
       console.log("[Hindsight] Retain response (custom quiz):", hindsightResponse);
-      console.log("Custom quiz saved:", subjectText, score);
+      console.log("Custom quiz saved:", topicText, score);
       hindsightSaved = true;
     } catch (err) {
       console.error("[Hindsight] Retain error (custom quiz):", err);
@@ -243,7 +252,7 @@ export async function POST(request: Request) {
 
     const attempt: CustomQuizAttempt = {
       attemptId,
-      topic: subjectText,
+      topic: topicText,
       difficulty,
       score,
       total,

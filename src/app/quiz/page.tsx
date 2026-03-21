@@ -4,7 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { QUIZ_BANK, SUBJECTS, type Subject } from "@/lib/quizBank";
 import type { QuizQuestion } from "@/lib/quizBank";
 import type { QuizAttempt } from "@/lib/quizTypes";
-import { saveQuizAttemptToLocalHistory } from "@/lib/storage";
+import {
+  saveCustomQuizAttemptToLocalHistory,
+  saveQuizAttemptToLocalHistory,
+} from "@/lib/storage";
 import type {
   CustomQuizAttempt,
   CustomQuizDifficulty,
@@ -193,7 +196,8 @@ export default function QuizPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          subject: customTopic.trim(),
+          subject: "Custom",
+          topic: customTopic.trim(),
           difficulty: customDifficulty,
           score,
           total,
@@ -217,10 +221,14 @@ export default function QuizPage() {
         throw new Error("Server did not return a custom quiz attempt.");
       }
 
+      console.log("Saving custom quiz:", data);
+
       setCustomResult(data.attempt);
       setCustomReviewMode(true);
 
-      console.log("Custom quiz saved:", customTopic.trim(), score);
+      if (data.attempt) {
+        saveCustomQuizAttemptToLocalHistory(data.attempt);
+      }
 
       if (data?.hindsightSaved === false && data?.hindsightError) {
         setCustomError(`Quiz graded, but saving to Hindsight failed: ${data.hindsightError}`);

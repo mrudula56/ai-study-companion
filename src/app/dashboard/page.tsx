@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { QuizAttempt, WeakTopic } from "@/lib/quizTypes";
-import { loadLocalQuizHistory } from "@/lib/storage";
+import { loadLocalCustomQuizHistory, loadLocalQuizHistory } from "@/lib/storage";
 import type { Subject } from "@/lib/quizBank";
 import { SUBJECTS } from "@/lib/quizBank";
 import SubjectIcon from "@/components/SubjectIcon";
@@ -36,14 +36,41 @@ export default function DashboardPage() {
   useEffect(() => {
     let cancelled = false;
 
+    function computeCustomWeakTopics(localCustom: CustomDashboardAttempt[]): CustomWeakTopic[] {
+      const map = new Map<string, { count: number; difficulties: Set<CustomDashboardAttempt["difficulty"]> }>();
+      for (const a of localCustom) {
+        for (const topic of a.weakTopics ?? []) {
+          const current = map.get(topic) ?? { count: 0, difficulties: new Set() };
+          current.count += 1;
+          current.difficulties.add(a.difficulty);
+          map.set(topic, current);
+        }
+      }
+      const order: Array<CustomDashboardAttempt["difficulty"]> = ["Easy", "Medium", "Hard"];
+      return Array.from(map.entries())
+        .map(([topic, info]) => ({
+          topic,
+          count: info.count,
+          difficulties: Array.from(info.difficulties).sort(
+            (a, b) => order.indexOf(a) - order.indexOf(b)
+          ),
+        }))
+        .sort((a, b) => b.count - a.count);
+    }
+
     async function loadFromServer() {
       setLoading(true);
       setError(null);
 
       // Client-only bootstrap data to avoid hydration mismatch.
       const localAttempts = loadLocalQuizHistory();
+      const localCustomAttempts = loadLocalCustomQuizHistory();
       if (!cancelled) {
         setAttempts(localAttempts);
+        setCustomAttempts(localCustomAttempts as CustomDashboardAttempt[]);
+        setCustomWeakTopics(
+          computeCustomWeakTopics(localCustomAttempts as CustomDashboardAttempt[])
+        );
       }
 
       try {
@@ -64,18 +91,27 @@ export default function DashboardPage() {
             ? (data.customWeakTopics as CustomWeakTopic[])
             : [];
 
-          // If we have any server data, prefer it (it should include quiz history from Hindsight).
-          if (serverAttempts.length > 0 || serverWeakTopics.length > 0 || serverCustomAttempts.length > 0 || serverCustomWeakTopics.length > 0) {
-            setAttempts(serverAttempts);
-            setWeakTopics(serverWeakTopics);
-            setCustomAttempts(serverCustomAttempts);
-            setCustomWeakTopics(serverCustomWeakTopics);
-          } else {
-            setAttempts(localAttempts);
-            setWeakTopics([]);
-            setCustomAttempts([]);
-            setCustomWeakTopics([]);
-          }
+          // Prefer server data when available, but keep local custom quizzes
+          // even if Hindsight hasn't returned custom results yet.
+          const hasServerStandard =
+            serverAttempts.length > 0 || serverWeakTopics.length > 0;
+          const hasServerCustom =
+            serverCustomAttempts.length > 0 ||
+            serverCustomWeakTopics.length > 0;
+
+          setAttempts(hasServerStandard ? serverAttempts : localAttempts);
+          setWeakTopics(hasServerStandard ? serverWeakTopics : []);
+
+          setCustomAttempts(
+            hasServerCustom
+              ? serverCustomAttempts
+              : (localCustomAttempts as CustomDashboardAttempt[])
+          );
+          setCustomWeakTopics(
+            hasServerCustom
+              ? serverCustomWeakTopics
+              : computeCustomWeakTopics(localCustomAttempts as CustomDashboardAttempt[])
+          );
         }
       } catch (err) {
         if (!cancelled) {
