@@ -79,17 +79,17 @@ export default function ChatPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8">
+    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-10">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">Chat Tutor</h1>
-        <p className="mt-1 text-sm text-zinc-600">
+        <h1 className="text-2xl font-bold text-white sm:text-3xl">Chat Tutor</h1>
+        <p className="mt-1 text-sm text-gray-300">
           Ask questions and get clear explanations. The tutor will use your quiz history to focus on weak topics.
         </p>
       </div>
 
-      <section className="flex flex-col gap-4 rounded-2xl border border-black/10 bg-white/70 p-4 shadow-sm">
+      <section className="flex flex-col gap-4 rounded-2xl p-4 glass-card">
         <div
-          className="flex-1 overflow-auto rounded-xl border border-black/10 bg-white p-4"
+          className="flex-1 overflow-auto rounded-xl border border-white/10 bg-white/5 p-4"
           style={{ minHeight: 360 }}
           aria-label="Chat messages"
         >
@@ -101,10 +101,10 @@ export default function ChatPage() {
               >
                 <div
                   className={[
-                    "max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed",
+                    "max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed transition-all duration-200",
                     m.role === "user"
-                      ? "bg-black text-white"
-                      : "bg-zinc-100 text-zinc-900",
+                      ? "bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 text-white shadow-[0_0_30px_rgba(124,58,237,0.25)]"
+                      : "bg-white/5 text-gray-100 ring-1 ring-white/10",
                   ].join(" ")}
                 >
                   {m.content}
@@ -113,7 +113,10 @@ export default function ChatPage() {
             ))}
             {isThinking ? (
               <div className="flex justify-start">
-                <div className="rounded-2xl bg-zinc-100 px-4 py-3 text-sm text-zinc-700">
+                <div
+                  className="ai-typing-indicator rounded-2xl bg-white/5 px-4 py-3 text-sm text-gray-100 ring-1 ring-white/10"
+                  aria-live="polite"
+                >
                   Thinking...
                 </div>
               </div>
@@ -130,7 +133,7 @@ export default function ChatPage() {
               id="chatInput"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              className="min-h-[46px] w-full resize-none rounded-xl border border-black/10 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-black/20"
+              className="min-h-[46px] w-full resize-none rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-gray-100 outline-none focus:ring-2 focus:ring-purple-500/30"
               placeholder="Type your question... (e.g., Why is 1/2 + 1/2 = 1?)"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -139,7 +142,7 @@ export default function ChatPage() {
                 }
               }}
             />
-            <div className="mt-1 text-xs text-zinc-500">
+            <div className="mt-1 text-xs text-gray-400">
               Press Enter to send. Shift+Enter for a new line.
             </div>
           </div>
@@ -147,8 +150,10 @@ export default function ChatPage() {
             onClick={onSend}
             disabled={!canSend}
             className={[
-              "rounded-xl px-4 py-2 text-sm font-semibold transition-colors",
-              canSend ? "bg-black text-white hover:bg-black/90" : "bg-zinc-200 text-zinc-500",
+              "rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-200",
+              canSend
+                ? "bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 text-white shadow-[0_0_30px_rgba(124,58,237,0.25)] hover:shadow-[0_0_55px_rgba(37,99,235,0.35)] hover:from-purple-500 hover:via-indigo-600 hover:to-blue-500"
+                : "bg-white/10 text-gray-400 ring-1 ring-white/10",
             ].join(" ")}
           >
             Send
@@ -156,7 +161,7 @@ export default function ChatPage() {
         </div>
 
         {error ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
             {error}
           </div>
         ) : null}

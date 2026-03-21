@@ -2,10 +2,24 @@ import { NextResponse } from "next/server";
 import { generateTutorReply } from "@/lib/groqTutor";
 import { getHindsightBankId, hindsightRecall } from "@/lib/hindsight";
 
-function parseSubject(text: string): "Math" | "Science" | "English" | null {
-  const m = text.match(/Subject:\s*(Math|Science|English)\b/i);
+function parseSubject(
+  text: string
+): "Math" | "Science" | "English" | "Custom" | null {
+  const m = text.match(/Subject:\s*(Math|Science|English|Custom)\b/i);
   if (!m) return null;
-  return m[1] as "Math" | "Science" | "English";
+  return m[1] as "Math" | "Science" | "English" | "Custom";
+}
+
+function extractQuizTopic(text: string): string | null {
+  const m = text.match(/Quiz topic:\s*([^;]+?)(?:;|$)/i);
+  if (!m) return null;
+  return m[1].trim();
+}
+
+function extractDifficulty(text: string): string | null {
+  const m = text.match(/Difficulty:\s*(Easy|Medium|Hard)\b/i);
+  if (!m) return null;
+  return m[1].trim();
 }
 
 function extractWrongTopicsFromSummary(text: string): string[] {
@@ -56,14 +70,16 @@ export async function POST(request: Request) {
         total: number | null;
         weakTopics: Set<string>;
         at?: string;
+        quizTopic?: string;
+        difficulty?: string;
       };
 
       const subjectToSummary = new Map<
-        "Math" | "Science" | "English",
+        "Math" | "Science" | "English" | "Custom",
         SubjectSummary
       >();
       const subjectToWeakFromWrong = new Map<
-        "Math" | "Science" | "English",
+        "Math" | "Science" | "English" | "Custom",
         Set<string>
       >();
 
@@ -85,6 +101,8 @@ export async function POST(request: Request) {
           const atMatch = text.match(/At:\s*([^;]+?)(?:;|$)/i);
 
           const weakTopics = extractWrongTopicsFromSummary(text);
+          const quizTopic = extractQuizTopic(text);
+          const difficulty = extractDifficulty(text);
 
           const current =
             subjectToSummary.get(subject) ?? ({
@@ -103,6 +121,8 @@ export async function POST(request: Request) {
             weakTopics.forEach((t) => current.weakTopics.add(t));
           }
           if (atMatch?.[1]) current.at = atMatch[1].trim();
+          if (quizTopic) current.quizTopic = quizTopic;
+          if (difficulty) current.difficulty = difficulty;
 
           subjectToSummary.set(subject, current);
         }
@@ -120,10 +140,11 @@ export async function POST(request: Request) {
         }
       }
 
-      const subjectOrder: Array<"Math" | "Science" | "English"> = [
+      const subjectOrder: Array<"Math" | "Science" | "English" | "Custom"> = [
         "Math",
         "Science",
         "English",
+        "Custom",
       ];
 
       const lines: string[] = [];
@@ -144,10 +165,18 @@ export async function POST(request: Request) {
         const weakText = weak.size ? Array.from(weak).slice(0, 6).join(", ") : "";
 
         const atText = summary?.at ? ` (last: ${summary.at})` : "";
-        if (weakText) {
-          lines.push(
-            `${s}: ${percentText} (${scoreText}), weak in ${weakText}.${atText}`
-          );
+        if (s === "Custom") {
+          const topicLabel = summary?.quizTopic ? `topic "${summary.quizTopic}"` : "your custom topic";
+          const diffLabel = summary?.difficulty ? `${summary.difficulty} ` : "";
+          if (weakText) {
+            lines.push(
+              `Custom (${diffLabel}${topicLabel}): ${percentText} (${scoreText}), weak in ${weakText}${atText}`
+            );
+          } else {
+            lines.push(`Custom (${diffLabel}${topicLabel}): ${percentText} (${scoreText})${atText}`);
+          }
+        } else if (weakText) {
+          lines.push(`${s}: ${percentText} (${scoreText}), weak in ${weakText}.${atText}`);
         } else {
           lines.push(`${s}: ${percentText} (${scoreText}).${atText}`);
         }

@@ -28,12 +28,12 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)]">
-        <div className="w-full border-b border-black/10 bg-white/70 backdrop-blur">
+      <body className="min-h-full flex flex-col text-[var(--foreground)]">
+        <div className="w-full border-b border-white/10 bg-white/5 backdrop-blur">
           <AppNav />
         </div>
         <div className="flex-1">{children}</div>
-        <footer className="w-full py-6 text-center text-xs text-zinc-500">
+        <footer className="w-full py-6 text-center text-xs text-zinc-400">
           Built for students. Tailwind UI + Groq + Hindsight memory.
         </footer>
       </body>

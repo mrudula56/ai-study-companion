@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0a0f1e;
+  --foreground: #e5e7eb;
 }
 
 @theme inline {
@@ -14,13 +14,41 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #0a0f1e;
+    --foreground: #e5e7eb;
   }
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(1000px circle at 10% 10%, rgba(124, 58, 237, 0.25), transparent 40%),
+    radial-gradient(900px circle at 90% 20%, rgba(37, 99, 235, 0.22), transparent 35%),
+    linear-gradient(#0a0f1e, #050815);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+}
+
+@keyframes glowPulse {
+  0% {
+    box-shadow: 0 0 0 rgba(124, 58, 237, 0);
+    opacity: 0.7;
+  }
+  50% {
+    box-shadow: 0 0 28px rgba(124, 58, 237, 0.35), 0 0 22px rgba(6, 182, 212, 0.15);
+    opacity: 1;
+  }
+  100% {
+    box-shadow: 0 0 0 rgba(124, 58, 237, 0);
+    opacity: 0.7;
+  }
+}
+
+.ai-typing-indicator {
+  animation: glowPulse 1.6s ease-in-out infinite;
 }

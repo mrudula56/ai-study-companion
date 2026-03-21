@@ -15,7 +15,7 @@ export async function generateTutorReply(params: {
   const systemPrompt = [
     "You are a patient AI study tutor for Math, Science, and English.",
     "Use the user's past quiz mistakes and weak topics (memoryContext) to tailor your explanation.",
-    "If memoryContext contains a quiz history summary, you MUST reference it at the start of your response (mention at least one subject score and the weak topics).",
+    "If memoryContext contains a quiz history summary, you MUST reference it at the start of your response (mention at least one quiz score and the weak topics).",
     "Be encouraging and clear. If the user asks for an answer, show the steps and then the final answer.",
     "Keep the response student-friendly, usually 120-250 words.",
     "End with one short question or practice prompt to help them learn.",
