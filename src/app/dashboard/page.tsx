@@ -26,7 +26,7 @@ type CustomWeakTopic = {
 };
 
 export default function DashboardPage() {
-  const [attempts, setAttempts] = useState<QuizAttempt[]>(() => loadLocalQuizHistory());
+  const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
   const [weakTopics, setWeakTopics] = useState<WeakTopic[]>([]);
   const [customAttempts, setCustomAttempts] = useState<CustomDashboardAttempt[]>([]);
   const [customWeakTopics, setCustomWeakTopics] = useState<CustomWeakTopic[]>([]);
@@ -39,6 +39,12 @@ export default function DashboardPage() {
     async function loadFromServer() {
       setLoading(true);
       setError(null);
+
+      // Client-only bootstrap data to avoid hydration mismatch.
+      const localAttempts = loadLocalQuizHistory();
+      if (!cancelled) {
+        setAttempts(localAttempts);
+      }
 
       try {
         const res = await fetch("/api/dashboard");
@@ -65,6 +71,7 @@ export default function DashboardPage() {
             setCustomAttempts(serverCustomAttempts);
             setCustomWeakTopics(serverCustomWeakTopics);
           } else {
+            setAttempts(localAttempts);
             setWeakTopics([]);
             setCustomAttempts([]);
             setCustomWeakTopics([]);
@@ -118,6 +125,15 @@ export default function DashboardPage() {
           Track your past quiz scores and review your weak topics.
         </p>
       </div>
+
+      {loading ? (
+        <div className="mb-4 flex items-center justify-center rounded-2xl glass-card p-6">
+          <div className="flex items-center gap-3 text-sm text-gray-300">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-cyan-300/30 border-t-cyan-300" />
+            Loading dashboard...
+          </div>
+        </div>
+      ) : null}
 
       <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {SUBJECTS.map((s) => {
